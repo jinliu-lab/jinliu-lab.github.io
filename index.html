@@ -2099,6 +2099,9 @@ function tick(){
   if(composer)composer.render();else renderer.render(scene,camera);updateLabels();placeMenu();updateStatusUI();
 }
 
+// 照片在后台提前下载：页面加载完稍等一下就开始，之后点开人物时照片能立刻显示
+{const pre=()=>setTimeout(()=>{window.__photoCache=PEOPLE.filter(p=>p.photo).map(p=>{const im=new Image();im.decoding='async';im.src=p.photo;return im})},600);
+ if(document.readyState==='complete')pre();else addEventListener('load',pre,{once:true})}
 /* 进入网页时的默认时间：按北京时间（无论访客在哪个时区）
    上海当天日出 ~ 16:00 白天；16:00–19:00 黄昏；其余时间夜晚。?time= 可强制指定；?bjt=HH:MM 可模拟北京时间（测试用） */
 function shanghaiSunrise(date){// 返回北京时间的分钟数（NOAA 近似公式，上海 31.23°N 121.47°E）
