@@ -2099,9 +2099,20 @@ function tick(){
   if(composer)composer.render();else renderer.render(scene,camera);updateLabels();placeMenu();updateStatusUI();
 }
 
+/* 进入网页时的默认时间：按北京时间（无论访客在哪个时区）
+   上海当天日出 ~ 16:00 白天；16:00–19:00 黄昏；其余时间夜晚。?time= 可强制指定；?bjt=HH:MM 可模拟北京时间（测试用） */
+function shanghaiSunrise(date){// 返回北京时间的分钟数（NOAA 近似公式，上海 31.23°N 121.47°E）
+  const y0=Date.UTC(date.getUTCFullYear(),0,1),N=Math.floor((date-y0)/864e5)+1,g=2*Math.PI/365*(N-1),rad=Math.PI/180,lat=31.23*rad,lon=121.47;
+  const eq=229.18*(.000075+.001868*Math.cos(g)-.032077*Math.sin(g)-.014615*Math.cos(2*g)-.040849*Math.sin(2*g));
+  const dc=.006918-.399912*Math.cos(g)+.070257*Math.sin(g)-.006758*Math.cos(2*g)+.000907*Math.sin(2*g)-.002697*Math.cos(3*g)+.00148*Math.sin(3*g);
+  const ha=Math.acos(Math.cos(90.833*rad)/(Math.cos(lat)*Math.cos(dc))-Math.tan(lat)*Math.tan(dc))/rad;
+  return 720-4*(lon+ha)-eq+480}
+function defaultTime(fake){const bj=new Date(Date.now()+8*36e5);let m=bj.getUTCHours()*60+bj.getUTCMinutes();
+  const f=/^(\d{1,2}):(\d{2})$/.exec(fake||'');if(f)m=+f[1]*60+ +f[2];
+  if(m>=16*60&&m<19*60)return 'dusk';if(m>=shanghaiSunrise(bj)&&m<16*60)return 'day';return 'night'}
 resize();
 {const q=new URLSearchParams(location.search),t=q.get('time'),sel=q.get('sel');
- setTime(PRESET[t]?t:'day',true);
+ setTime(PRESET[t]?t:defaultTime(q.get('bjt')),true);
  const az=parseFloat(q.get('az'));if(controls&&!isNaN(az)){HOME.az=az;camFromSph(fitDist,az,HOME.polar);controls.target.copy(HOME_T);controls.update()}
  if(sel&&(P[sel]||J[sel]||DIRS[sel]))state.sel={type:P[sel]?'person':DIRS[sel]?'dir':'project',id:sel};
  if(q.get('profile')&&P[q.get('profile')])setTimeout(()=>openProfile(q.get('profile'),false,q.get('psec')||undefined),50);
